@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500" width="100%" height="100%" style="background-color: transparent;">
+  <defs>
+    <style>
+      @import url('https://fonts.googleapis.com/css2?family=Kalam:wght@400;700&amp;display=swap');
+      
+      .board { fill: #c2855b; stroke: #3e2714; stroke-width: 8; stroke-linejoin: round; }
+      .stick { fill: #e5dfd3; stroke: #3e2714; stroke-width: 8; stroke-linejoin: round; }
+      .stripe { fill: #332b26; }
+      .hinge { fill: #4a4e54; stroke: #3e2714; stroke-width: 6; stroke-linejoin: round; }
+      .screw { fill: #2a2c30; }
+      .divider { stroke: #f9f8f6; stroke-width: 3; stroke-linecap: round; }
+      
+      text {
+        font-family: 'Kalam', cursive;
+        fill: #f9f8f6;
+      }
+      .title { font-size: 58px; font-weight: 700; letter-spacing: 2px; }
+      .subtitle { font-size: 26px; font-weight: 400; letter-spacing: 1px; }
+      .scene-take { font-size: 22px; font-weight: 400; }
+    </style>
+
+    <clipPath id="top-clip">
+      <rect x="90" y="140" width="320" height="40" rx="4" />
+    </clipPath>
+    <clipPath id="bottom-clip">
+      <rect x="90" y="180" width="320" height="40" rx="4" />
+    </clipPath>
+
+    <filter id="sticker-border" x="-30%" y="-30%" width="160%" height="160%">
+      <feMorphology in="SourceAlpha" operator="dilate" radius="10" result="DILATED" />
+      <feFlood flood-color="#ffffff" result="WHITE" />
+      <feComposite in="WHITE" in2="DILATED" operator="in" result="OUTLINE" />
+      <feDropShadow dx="0" dy="5" stdDeviation="4" flood-color="#000000" flood-opacity="0.2" result="SHADOW" />
+      <feMerge>
+        <feMergeNode in="SHADOW" />
+        <feMergeNode in="OUTLINE" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+  </defs>
+
+  <g transform="translate(250, 270) rotate(-8) translate(-250, -270)" filter="url(#sticker-border)">
+
+    <rect x="90" y="220" width="320" height="190" rx="8" class="board" />
+
+    <path d="M 95 240 Q 250 245 405 240" stroke="#ad6e44" stroke-width="3" fill="none" opacity="0.6" stroke-linecap="round"/>
+    <path d="M 95 280 Q 250 275 405 280" stroke="#ad6e44" stroke-width="3" fill="none" opacity="0.6" stroke-linecap="round"/>
+    <path d="M 95 330 Q 250 335 405 330" stroke="#ad6e44" stroke-width="3" fill="none" opacity="0.6" stroke-linecap="round"/>
+    <path d="M 95 380 Q 250 375 405 380" stroke="#ad6e44" stroke-width="3" fill="none" opacity="0.6" stroke-linecap="round"/>
+
+    <rect x="90" y="180" width="320" height="40" rx="4" class="stick" />
+    <g clip-path="url(#bottom-clip)">
+      <polygon points="100,180 140,180 170,220 130,220" class="stripe"/>
+      <polygon points="170,180 210,180 240,220 200,220" class="stripe"/>
+      <polygon points="240,180 280,180 310,220 270,220" class="stripe"/>
+      <polygon points="310,180 350,180 380,220 340,220" class="stripe"/>
+      <polygon points="380,180 420,180 450,220 410,220" class="stripe"/>
+    </g>
+    
+    <path d="M 88 180 L 142 180 L 142 220 A 8 8 0 0 1 134 228 L 96 228 A 8 8 0 0 1 88 220 Z" class="hinge"/>
+    <circle cx="115" cy="205" r="4" class="screw"/>
+
+    <g id="top-stick-group">
+      <animateTransform 
+        attributeName="transform" 
+        type="rotate"
+        values="-35 115 180; -35 115 180; 0 115 180; -4 115 180; 0 115 180; 0 115 180; -35 115 180; -35 115 180"
+        keyTimes="0; 0.2; 0.25; 0.3; 0.35; 0.6; 0.7; 1"
+        dur="3s" 
+        repeatCount="indefinite" />
+
+      <rect x="90" y="140" width="320" height="40" rx="4" class="stick" />
+      <g clip-path="url(#top-clip)">
+        <polygon points="130,140 170,140 140,180 100,180" class="stripe"/>
+        <polygon points="200,140 240,140 210,180 170,180" class="stripe"/>
+        <polygon points="270,140 310,140 280,180 240,180" class="stripe"/>
+        <polygon points="340,140 380,140 350,180 310,180" class="stripe"/>
+        <polygon points="410,140 450,140 420,180 380,180" class="stripe"/>
+      </g>
+      
+      <path d="M 88 180 L 142 180 L 142 140 A 8 8 0 0 0 134 132 L 96 132 A 8 8 0 0 0 88 140 Z" class="hinge"/>
+      <circle cx="115" cy="155" r="4" class="screw"/>
+    </g>
+
+    <circle cx="115" cy="180" r="10" class="hinge"/>
+    <circle cx="115" cy="180" r="4" class="screw"/>
+
+    <text x="250" y="295" class="title" text-anchor="middle">CLAPPER</text>
+    <line x1="130" y1="315" x2="370" y2="315" class="divider"/>
+    
+    <text x="250" y="352" class="subtitle" text-anchor="middle">DISCORD BOT</text>
+    <line x1="140" y1="372" x2="360" y2="372" class="divider"/>
+    <line x1="250" y1="372" x2="250" y2="400" class="divider"/>
+    
+    <text x="180" y="395" class="scene-take" text-anchor="middle">SCENE 1</text>
+    <text x="320" y="395" class="scene-take" text-anchor="middle">TAKE 1</text>
+    
+  </g>
+</svg>
