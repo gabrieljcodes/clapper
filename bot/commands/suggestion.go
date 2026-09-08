@@ -75,9 +75,8 @@ func (h *Handlers) HandleSuggestion(s *discordgo.Session, i *discordgo.Interacti
 		}
 	}
 
-	exists, _ := h.db.MovieAlreadySuggested(guildID, movie.ID)
-	if exists {
-		suggester, _ := h.db.GetMovieSuggester(guildID, movie.ID)
+	suggester, _ := h.db.GetMovieSuggester(guildID, movie.ID)
+	if suggester != "" {
 		msg := fmt.Sprintf("⚠️ **%s** has already been suggested by **%s** in this server!", movie.Title, suggester)
 		s.InteractionResponseEdit(i.Interaction, &discordgo.WebhookEdit{
 			Content: &msg,
@@ -94,11 +93,7 @@ func (h *Handlers) HandleSuggestion(s *discordgo.Session, i *discordgo.Interacti
 	}
 
 	genres := tmdb.FormatGenres(movie.GenreIDs)
-
-	overview := movie.Overview
-	if len(overview) > 300 {
-		overview = overview[:300] + "..."
-	}
+	overview := TruncateRunes(movie.Overview, 300)
 
 	embed := &discordgo.MessageEmbed{
 		Title:       fmt.Sprintf("🎬 %s (%s)", movie.Title, year),
@@ -121,15 +116,7 @@ func (h *Handlers) HandleSuggestion(s *discordgo.Session, i *discordgo.Interacti
 		embed.Image = &discordgo.MessageEmbedImage{URL: posterURL}
 	}
 
-	// Post to configured suggestion channel
-	_, err = s.ChannelMessageSendEmbed(guildConfig.SuggestionChannelID, embed)
-	if err != nil {
-		s.InteractionResponseEdit(i.Interaction, &discordgo.WebhookEdit{
-			Content: ptrString("❌ Could not post to the suggestion channel. The channel may have been deleted or the bot may not have permissions. Please contact an administrator to run `/setup` again."),
-		})
-		return
-	}
-
+	// 1. Salvar no banco de dados primeiro
 	_, err = h.db.SaveSuggestion(&database.Suggestion{
 		GuildID:     guildID,
 		MovieName:   movie.Title,
@@ -148,15 +135,29 @@ func (h *Handlers) HandleSuggestion(s *discordgo.Session, i *discordgo.Interacti
 		return
 	}
 
+	// 2. Postar no canal de sugestões configurado
+	_, err = s.ChannelMessageSendEmbed(guildConfig.SuggestionChannelID, embed)
+	if err != nil {
+		s.InteractionResponseEdit(i.Interaction, &discordgo.WebhookEdit{
+			Content: ptrString(fmt.Sprintf("⚠️ Suggestion **%s** was saved, but could not be posted to <#%s>. Please check channel permissions.", movie.Title, guildConfig.SuggestionChannelID)),
+		})
+		return
+	}
+
 	s.InteractionResponseEdit(i.Interaction, &discordgo.WebhookEdit{
 		Content: ptrString(fmt.Sprintf("✅ Successfully suggested **%s**! Your suggestion has been posted in <#%s>.", movie.Title, guildConfig.SuggestionChannelID)),
 	})
 }
 
-func extractTMDBID(input string) int {
-	re := regexp.MustCompile(`themoviedb.org/movie/(\d+)`)
-	matches := re.FindStringSubmatch(input)
+var tmdbRegex = regexp.MustCompile(`themoviedb\.org/(?:[a-zA-Z-]+/)?movie/(\d+)`)
 
+func extractTMDBID(input string) int {
+	input = strings.TrimSpace(input)
+	if id, err := strconv.Atoi(input); err == nil && id > 0 {
+		return id
+	}
+
+	matches := tmdbRegex.FindStringSubmatch(input)
 	if len(matches) > 1 {
 		id, err := strconv.Atoi(matches[1])
 		if err == nil {

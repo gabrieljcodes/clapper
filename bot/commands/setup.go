@@ -19,24 +19,12 @@ func (h *Handlers) HandleSetup(s *discordgo.Session, i *discordgo.InteractionCre
 		return
 	}
 
-	// Check if user is admin
-	if i.Member == nil {
+	// Check if user is admin or owner
+	if i.Member == nil || !IsUserAdmin(s, guildID, i.Member.User.ID, i.ChannelID) {
 		s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{
 			Type: discordgo.InteractionResponseChannelMessageWithSource,
 			Data: &discordgo.InteractionResponseData{
-				Content: "❌ An error occurred. Please try again.",
-				Flags:   discordgo.MessageFlagsEphemeral,
-			},
-		})
-		return
-	}
-
-	perms, err := s.UserChannelPermissions(i.Member.User.ID, i.ChannelID)
-	if err != nil || perms&discordgo.PermissionAdministrator == 0 {
-		s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{
-			Type: discordgo.InteractionResponseChannelMessageWithSource,
-			Data: &discordgo.InteractionResponseData{
-				Content: "❌ Only administrators can configure the bot!",
+				Content: "❌ Only administrators or the server owner can configure the bot!",
 				Flags:   discordgo.MessageFlagsEphemeral,
 			},
 		})
@@ -51,13 +39,23 @@ func (h *Handlers) HandleSetup(s *discordgo.Session, i *discordgo.InteractionCre
 	})
 
 	options := i.ApplicationCommandData().Options
-	channelID := options[0].ChannelValue(s).ID
+	if len(options) == 0 {
+		return
+	}
+	channelVal := options[0].ChannelValue(s)
+	if channelVal == nil {
+		s.InteractionResponseEdit(i.Interaction, &discordgo.WebhookEdit{
+			Content: ptrString("❌ Invalid channel selected."),
+		})
+		return
+	}
+	channelID := channelVal.ID
 
-	// Verify if channel exists and bot has permissions
+	// Verify if channel exists
 	channel, err := s.Channel(channelID)
 	if err != nil {
 		s.InteractionResponseEdit(i.Interaction, &discordgo.WebhookEdit{
-			Content: ptrString("❌ Could not access the specified channel. Please make sure the bot has permission to view and send messages in that channel."),
+			Content: ptrString("❌ Could not access the specified channel. Please make sure the bot has permission to view that channel."),
 		})
 		return
 	}
@@ -68,6 +66,20 @@ func (h *Handlers) HandleSetup(s *discordgo.Session, i *discordgo.InteractionCre
 			Content: ptrString("❌ Please select a text channel for movie suggestions."),
 		})
 		return
+	}
+
+	// Verify bot permissions in the target channel
+	if s.State != nil && s.State.User != nil {
+		botPerms, err := s.UserChannelPermissions(s.State.User.ID, channelID)
+		if err == nil {
+			requiredPerms := int64(discordgo.PermissionSendMessages | discordgo.PermissionEmbedLinks)
+			if botPerms&requiredPerms != requiredPerms {
+				s.InteractionResponseEdit(i.Interaction, &discordgo.WebhookEdit{
+					Content: ptrString(fmt.Sprintf("❌ The bot is missing required permissions in <#%s>! Please ensure the bot has **Send Messages** and **Embed Links** permissions.", channelID)),
+				})
+				return
+			}
+		}
 	}
 
 	// Save configuration

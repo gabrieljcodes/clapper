@@ -95,10 +95,7 @@ func (h *Handlers) HandleMovieReviews(s *discordgo.Session, i *discordgo.Interac
 			value := fmt.Sprintf("⭐ **%.1f/10**", review.Rating)
 			
 			if review.ReviewText != "" {
-				reviewText := review.ReviewText
-				if len(reviewText) > 200 {
-					reviewText = reviewText[:200] + "..."
-				}
+				reviewText := TruncateRunes(review.ReviewText, 200)
 				value += fmt.Sprintf("\n*\"%s\"*", reviewText)
 			}
 			

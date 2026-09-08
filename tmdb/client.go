@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"strings"
+	"time"
 )
 
 const (
@@ -61,8 +63,10 @@ var genreMap = map[int]string{
 
 func NewClient(apiKey string) *Client {
 	return &Client{
-		apiKey:     apiKey,
-		httpClient: &http.Client{},
+		apiKey: apiKey,
+		httpClient: &http.Client{
+			Timeout: 10 * time.Second,
+		},
 	}
 }
 
@@ -155,9 +159,5 @@ func FormatGenres(genreIDs []int) string {
 		return "Not available"
 	}
 
-	result := genres[0]
-	for i := 1; i < len(genres); i++ {
-		result += ", " + genres[i]
-	}
-	return result
+	return strings.Join(genres, ", ")
 }

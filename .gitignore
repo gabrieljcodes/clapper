@@ -1,2 +1,4 @@
 .env
 clapper.db
+.agents/
+skills-lock.json

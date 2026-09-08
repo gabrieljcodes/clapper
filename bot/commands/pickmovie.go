@@ -100,6 +100,11 @@ func (h *Handlers) HandlePickMovie(s *discordgo.Session, i *discordgo.Interactio
 	})
 }
 
+var (
+	rerollMovieRegex  = regexp.MustCompile(`reroll_movie_([^_]+)_(\d+)`)
+	confirmMovieRegex = regexp.MustCompile(`confirm_movie_([^_]+)_(\d+)`)
+)
+
 func (h *Handlers) HandleRerollMovie(s *discordgo.Session, i *discordgo.InteractionCreate) {
 	guildID := i.GuildID
 	if guildID == "" {
@@ -108,17 +113,14 @@ func (h *Handlers) HandleRerollMovie(s *discordgo.Session, i *discordgo.Interact
 
 	isAdmin := false
 	if i.Member != nil {
-		perms, err := s.UserChannelPermissions(i.Member.User.ID, i.ChannelID)
-		if err == nil {
-			isAdmin = perms&discordgo.PermissionAdministrator != 0
-		}
+		isAdmin = IsUserAdmin(s, guildID, i.Member.User.ID, i.ChannelID)
 	}
 
 	if !isAdmin {
 		s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{
 			Type: discordgo.InteractionResponseChannelMessageWithSource,
 			Data: &discordgo.InteractionResponseData{
-				Content: "❌ Only administrators can reroll movies!",
+				Content: "❌ Only administrators or the server owner can reroll movies!",
 				Flags:   discordgo.MessageFlagsEphemeral,
 			},
 		})
@@ -129,7 +131,15 @@ func (h *Handlers) HandleRerollMovie(s *discordgo.Session, i *discordgo.Interact
 		Type: discordgo.InteractionResponseDeferredMessageUpdate,
 	})
 
-	movie, err := h.db.GetRandomMovie(guildID)
+	customID := i.MessageComponentData().CustomID
+	matches := rerollMovieRegex.FindStringSubmatch(customID)
+
+	var excludeID int64
+	if len(matches) >= 3 {
+		excludeID, _ = strconv.ParseInt(matches[2], 10, 64)
+	}
+
+	movie, err := h.db.GetRandomMovieExcluding(guildID, excludeID)
 	if err != nil || movie == nil {
 		s.InteractionResponseEdit(i.Interaction, &discordgo.WebhookEdit{
 			Content:    ptrString("❌ No more available movies to pick!"),
@@ -213,17 +223,14 @@ func (h *Handlers) HandleConfirmMovie(s *discordgo.Session, i *discordgo.Interac
 
 	isAdmin := false
 	if i.Member != nil {
-		perms, err := s.UserChannelPermissions(i.Member.User.ID, i.ChannelID)
-		if err == nil {
-			isAdmin = perms&discordgo.PermissionAdministrator != 0
-		}
+		isAdmin = IsUserAdmin(s, guildID, i.Member.User.ID, i.ChannelID)
 	}
 
 	if !isAdmin {
 		s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{
 			Type: discordgo.InteractionResponseChannelMessageWithSource,
 			Data: &discordgo.InteractionResponseData{
-				Content: "❌ Only administrators can confirm movie selections!",
+				Content: "❌ Only administrators or the server owner can confirm movie selections!",
 				Flags:   discordgo.MessageFlagsEphemeral,
 			},
 		})
@@ -235,8 +242,7 @@ func (h *Handlers) HandleConfirmMovie(s *discordgo.Session, i *discordgo.Interac
 	})
 
 	customID := i.MessageComponentData().CustomID
-	re := regexp.MustCompile(`confirm_movie_([^_]+)_(\d+)`)
-	matches := re.FindStringSubmatch(customID)
+	matches := confirmMovieRegex.FindStringSubmatch(customID)
 
 	if len(matches) < 3 {
 		s.InteractionResponseEdit(i.Interaction, &discordgo.WebhookEdit{
@@ -246,7 +252,7 @@ func (h *Handlers) HandleConfirmMovie(s *discordgo.Session, i *discordgo.Interac
 	}
 
 	extractedGuildID := matches[1]
-	movieID, _ := strconv.Atoi(matches[2])
+	movieID, _ := strconv.ParseInt(matches[2], 10, 64)
 
 	// Verificação de segurança: guild do botão deve corresponder à guild atual
 	if extractedGuildID != guildID {

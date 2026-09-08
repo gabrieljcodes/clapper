@@ -3,6 +3,7 @@ package commands
 import (
 	"clapper/database"
 	"fmt"
+	"strings"
 
 	"github.com/bwmarrin/discordgo"
 )
@@ -28,14 +29,14 @@ func (h *Handlers) HandleRemoveSuggestion(s *discordgo.Session, i *discordgo.Int
 	})
 
 	options := i.ApplicationCommandData().Options
-	movieName := options[0].StringValue()
+	if len(options) == 0 {
+		return
+	}
+	movieName := strings.TrimSpace(options[0].StringValue())
 
 	isAdmin := false
 	if i.Member != nil {
-		perms, err := s.UserChannelPermissions(i.Member.User.ID, i.ChannelID)
-		if err == nil {
-			isAdmin = perms&discordgo.PermissionAdministrator != 0
-		}
+		isAdmin = IsUserAdmin(s, guildID, i.Member.User.ID, i.ChannelID)
 	}
 
 	var movie *database.Suggestion
@@ -56,7 +57,18 @@ func (h *Handlers) HandleRemoveSuggestion(s *discordgo.Session, i *discordgo.Int
 		return
 	}
 
-	if err := h.db.RemoveSuggestion(movie.ID); err != nil {
+	// Não permitir que membros comuns removam filmes já selecionados
+	if !isAdmin {
+		isSelected, _ := h.db.IsMovieSelected(guildID, movie.ID)
+		if isSelected {
+			s.InteractionResponseEdit(i.Interaction, &discordgo.WebhookEdit{
+				Content: ptrString(fmt.Sprintf("❌ **%s** has already been selected by the server and cannot be removed by regular members. Please ask an administrator.", movie.MovieName)),
+			})
+			return
+		}
+	}
+
+	if err := h.db.RemoveSuggestion(guildID, movie.ID); err != nil {
 		s.InteractionResponseEdit(i.Interaction, &discordgo.WebhookEdit{
 			Content: ptrString("❌ An error occurred while removing the movie. Please try again."),
 		})

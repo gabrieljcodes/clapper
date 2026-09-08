@@ -80,10 +80,7 @@ func (h *Handlers) showSuggestionPage(s *discordgo.Session, i *discordgo.Interac
 		}
 
 		if tmdbMovie.Overview != "" {
-			overview := tmdbMovie.Overview
-			if len(overview) > 200 {
-				overview = overview[:200] + "..."
-			}
+			overview := TruncateRunes(tmdbMovie.Overview, 200)
 			embed.Description = fmt.Sprintf("%s\n\n%s", embed.Description, overview)
 		}
 	}
@@ -126,6 +123,11 @@ func (h *Handlers) showSuggestionPage(s *discordgo.Session, i *discordgo.Interac
 	})
 }
 
+var (
+	mySuggestionsPrevRegex = regexp.MustCompile(`mysuggestions_prev_(\d+)_(\d+)`)
+	mySuggestionsNextRegex = regexp.MustCompile(`mysuggestions_next_(\d+)_(\d+)`)
+)
+
 func (h *Handlers) HandleMySuggestionsPrev(s *discordgo.Session, i *discordgo.InteractionCreate) {
 	guildID := i.GuildID
 	if guildID == "" {
@@ -137,8 +139,7 @@ func (h *Handlers) HandleMySuggestionsPrev(s *discordgo.Session, i *discordgo.In
 	})
 
 	customID := i.MessageComponentData().CustomID
-	re := regexp.MustCompile(`mysuggestions_prev_(\d+)_(\d+)`)
-	matches := re.FindStringSubmatch(customID)
+	matches := mySuggestionsPrevRegex.FindStringSubmatch(customID)
 
 	if len(matches) < 3 {
 		return
@@ -171,8 +172,7 @@ func (h *Handlers) HandleMySuggestionsNext(s *discordgo.Session, i *discordgo.In
 	})
 
 	customID := i.MessageComponentData().CustomID
-	re := regexp.MustCompile(`mysuggestions_next_(\d+)_(\d+)`)
-	matches := re.FindStringSubmatch(customID)
+	matches := mySuggestionsNextRegex.FindStringSubmatch(customID)
 
 	if len(matches) < 3 {
 		return

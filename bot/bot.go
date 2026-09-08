@@ -24,7 +24,11 @@ func New(cfg *config.Config) (*Bot, error) {
 		return nil, fmt.Errorf("error creating Discord session: %w", err)
 	}
 
-	db, err := database.New("clapper.db")
+	if cfg.DatabaseURL == "" {
+		return nil, fmt.Errorf("DATABASE_URL is not configured in .env or environment")
+	}
+
+	db, err := database.New(cfg.DatabaseURL)
 	if err != nil {
 		return nil, fmt.Errorf("error initializing database: %w", err)
 	}
@@ -51,13 +55,11 @@ func (b *Bot) Start() error {
 
 	b.session.AddHandler(commandHandlers.HandleInteraction)
 
-	for _, cmd := range commands.Commands {
-		_, err := b.session.ApplicationCommandCreate(b.session.State.User.ID, "", cmd)
-		if err != nil {
-			return fmt.Errorf("error creating command %s: %w", cmd.Name, err)
-		}
-		log.Printf("Registered command: %s", cmd.Name)
+	_, err := b.session.ApplicationCommandBulkOverwrite(b.session.State.User.ID, "", commands.Commands)
+	if err != nil {
+		return fmt.Errorf("error registering application commands: %w", err)
 	}
+	log.Printf("Successfully registered %d slash commands via bulk overwrite", len(commands.Commands))
 
 	return nil
 }

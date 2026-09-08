@@ -2,10 +2,13 @@ package commands
 
 import "github.com/bwmarrin/discordgo"
 
+var adminPerm int64 = discordgo.PermissionAdministrator
+
 var Commands = []*discordgo.ApplicationCommand{
 	{
-		Name:        "setup",
-		Description: "Configure the bot for this server (Admin only)",
+		Name:                     "setup",
+		Description:              "Configure the bot for this server (Admin only)",
+		DefaultMemberPermissions: &adminPerm,
 		Options: []*discordgo.ApplicationCommandOption{
 			{
 				Type:        discordgo.ApplicationCommandOptionChannel,

@@ -1,12 +1,19 @@
 package commands
 
 import (
+	"log"
 	"strings"
 
 	"github.com/bwmarrin/discordgo"
 )
 
 func (h *Handlers) HandleInteraction(s *discordgo.Session, i *discordgo.InteractionCreate) {
+	defer func() {
+		if r := recover(); r != nil {
+			log.Printf("[PANIC RECOVERED] interaction: %s, type: %v, error: %v", i.ID, i.Type, r)
+		}
+	}()
+
 	switch i.Type {
 	case discordgo.InteractionApplicationCommand:
 		switch i.ApplicationCommandData().Name {
